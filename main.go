@@ -16,13 +16,21 @@ func main() {
 	}
 	rawBaseURL := os.Args[1]
 
-	fmt.Printf("starting crawl of: %s...\n", rawBaseURL)
-
-	htmlBody, err := getHTML(rawBaseURL)
+	const maxConcurrency = 3
+	cfg, err := configure(rawBaseURL, maxConcurrency)
 	if err != nil {
-		fmt.Println(err)
+		fmt.Printf("Error - configure: %v", err)
+		return
 	}
 
-	fmt.Print(htmlBody)
+	fmt.Printf("starting crawl of: %s...\n", rawBaseURL)
+
+	cfg.wg.Add(1)
+	go cfg.crawlPage(rawBaseURL)
+	cfg.wg.Wait()
+
+	for normalizedURL := range cfg.pages {
+		fmt.Printf("found: %s\n", normalizedURL)
+	}
 }
 
